@@ -1,0 +1,24 @@
+--- a/tools/quality_suite/basalt_score.py
++++ b/tools/quality_suite/basalt_score.py
+@@ -17,8 +17,10 @@
+ for what, path in (("--pack", a.pack), ("--ref", a.ref), ("--engine", a.engine)):
+     if not os.path.isfile(path): ap.error(f"{what} {path}: no such file")
+ t = load_file(a.ref); off, ro, toks = t["conv_off"], t["row_off"], t["tokens"]
++roles = t["roles"]
+ convs = smoke_convs(off) if a.smoke else [c for c in range(len(off) - 1) if off[c + 1] - off[c] <= a.max_context]
+ if a.limit: convs = convs[:a.limit]
++if os.environ.get("ONLY_CONV"): convs = [int(os.environ["ONLY_CONV"])]
+ os.makedirs(a.out, exist_ok=True)
+ rows = os.path.join(a.out, "rows.txt")
+ if os.path.exists(rows): os.remove(rows)
+@@ -34,7 +36,9 @@
+     nz = [i - c0 for i in range(c0, c1) if ro[i + 1] > ro[i]]
+     if not nz:
+         open(os.path.join(a.out, f"conv_{c:04d}.txt"), "wb").write(b""); used.append(c); continue
+-    first_pos = nz[0]
++    # the opening up to the first assistant row goes through the prompt path; the rows from there on are teacher-forced
++    asst = [i - c0 for i in range(c0, c1 - 1) if roles[i + 1] == 1]
++    first_pos = asst[0] if asst else nz[0]
+     ids = ",".join(map(str, toks[c0:c1].tolist()))
+     eng.stdin.write(f"GEN 1 score={first_pos} score_top={a.top} ppl_t={a.ppl_t} {ids}\n"); eng.stdin.flush()
+     for line in eng.stdout:

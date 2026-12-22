@@ -1,0 +1,10 @@
+--- a/tools/quality_suite/score.py
++++ b/tools/quality_suite/score.py
+@@ -57,6 +57,7 @@
+     t = load_file(ref); ro = t["row_off"]; conv_off = t["conv_off"]; tok = t["tokens"]
+     files, sel = by_name(files, sel, len(conv_off) - 1)
+     rl = np.diff(ro); rows = np.nonzero(rl > 0)[0]
++    rows = rows[t["roles"][rows + 1] == 1]   # assistant rows only: the opening was read as a prompt and has no rows
+     convs = list(range(len(conv_off) - 1)) if sel is None else list(sel)
+     if sel is not None: rows = rows[np.isin(np.searchsorted(conv_off, rows, side="right") - 1, sel)]
+     if len(files) != len(convs):
